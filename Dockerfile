@@ -1,5 +1,8 @@
 FROM python:3.14-alpine3.24
 
+# The base image can be older than Alpine's newest security fixes.
+RUN apk upgrade --no-cache
+
 # /data belongs to the runtime UID, so a new named volume starts out writable.
 RUN mkdir /data && chown 10001:10001 /data
 COPY plex_issues.py LICENSE /app/
