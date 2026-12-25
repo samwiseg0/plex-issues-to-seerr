@@ -1,4 +1,4 @@
-FROM python:3.14-alpine3.24
+FROM python:3.15-alpine3.24
 
 # The base image can be older than Alpine's newest security fixes.
 RUN apk upgrade --no-cache
