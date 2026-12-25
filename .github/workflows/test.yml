@@ -20,3 +20,28 @@ jobs:
           python-version: "3.14"
       - run: pip install pytest
       - run: python -m pytest -q
+
+  image:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - run: docker build --pull --platform ${{ matrix.platform }} -t poller .
+      - name: Start the poller in the image
+        # Without a network the first poll ends with a refused connection, and the poller waits for
+        # the next one. The https URLs make Python load its ssl module.
+        run: |
+          docker run -d --name poller --platform ${{ matrix.platform }} --network none \
+            -e PLEX_TOKEN=x -e SEERR_API_KEY=x -e PMS_URL=https://127.0.0.1 -e SEERR_URL=https://127.0.0.1 poller
+          for _ in $(seq 60); do
+            docker logs poller 2>&1 | grep -q 'next poll in 300s' && break
+            sleep 1
+          done
+          docker stop poller
+          docker logs poller 2>&1 | tee poller.log
+          grep -q 'Connection refused' poller.log
+          grep -q 'next poll in 300s' poller.log
+          test "$(docker inspect --format '{{.State.ExitCode}}' poller)" = 0
