@@ -84,6 +84,7 @@ PLEX_GQL = "https://community.plex.tv/api"
 SEERR_OPEN, SEERR_RESOLVED = 1, 2
 TYPE_NAMES = {1: "VIDEO", 2: "AUDIO", 3: "SUBTITLES", 4: "OTHER"}
 RESOLVED_DEFAULT = "Resolved. Thanks for the report."
+MAX_COMMENT = 300  # plex.tv refuses a longer comment.
 # Ends the first comment of every Seerr issue. A retry finds the issue a crash or a lost
 # response left behind by this tag.
 REPORT_TAG = "Plex report {}."
@@ -164,12 +165,20 @@ def seerr_message(report):
             + REPORT_TAG.format(report["id"]))
 
 
+def fit_comment(text):
+    """Cuts text to the longest comment plex.tv takes, counted in UTF-16 units."""
+    raw = text.encode("utf-16-le")
+    if len(raw) <= 2 * MAX_COMMENT:
+        return text
+    return raw[:2 * (MAX_COMMENT - 1)].decode("utf-16-le", "ignore").rstrip() + "…"
+
+
 def resolved_reply(issue, reporter_id):
-    """The newest comment after the first one that the reporter did not write."""
+    """The newest comment after the first one that the reporter did not write, cut to fit plex.tv."""
     comments = sorted(issue.get("comments") or [], key=lambda c: c["id"])[1:]
     replies = [c for c in comments
                if (c.get("user") or {}).get("id") != reporter_id and (c.get("message") or "").strip()]
-    return replies[-1]["message"].strip() if replies else RESOLVED_DEFAULT
+    return fit_comment(replies[-1]["message"].strip()) if replies else RESOLVED_DEFAULT
 
 
 # --- HTTP --------------------------------------------------------------------------
@@ -205,7 +214,7 @@ def plex_gql(env, query, variables):
     status, d = http("POST", PLEX_GQL, {"X-Plex-Token": env["PLEX_TOKEN"]},
                      {"query": query, "variables": variables})
     if status != 200 or not d or d.get("errors"):
-        raise RuntimeError(f"plex.tv GraphQL -> HTTP {status}: {str((d or {}).get('errors'))[:300]}")
+        raise RuntimeError(f"plex.tv GraphQL -> HTTP {status}: {str((d or {}).get('errors'))[-300:]}")
     return d["data"]
 
 
