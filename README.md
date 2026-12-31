@@ -14,7 +14,7 @@ It is one Python file with no dependencies outside the standard library.
 4. It files a Seerr issue for that title as the reporter's Seerr user. The issue text holds the report text, the reporter, the date and a `Plex report <id>.` tag.
 5. It comments `Tracked at https://seerr.example.com/issues/42` on the Plex report.
 6. You resolve the issue in Seerr.
-7. The next poll comments on the Plex report again. The comment is the newest Seerr reply that the reporter did not write. With no reply, it is `Resolved. Thanks for the report.`
+7. The next poll comments on the Plex report again. The comment is the newest Seerr reply that the reporter did not write. With no reply, it is `Resolved. Thanks for the report.` plex.tv takes at most 300 characters, so the poller cuts a longer reply and ends it with `…`.
 
 A reopened issue that you resolve again gets another comment.
 
